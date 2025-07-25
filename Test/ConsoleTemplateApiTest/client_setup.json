@@ -1,9 +1,9 @@
 {
- "PandaDocApiKey":"0000000000000000000000000000000000000000",
- "PandaDocNdaTemplateId":"aaaaaaaaaaaaaaaaaaaaaa",
- "PandaDocQuoteTemplateId":"aaaaaaaaaaaaaaaaaaaaaa",
- "PandaDocTestClientEmail":"test.client@gmail.com",
- "PandaDocTestRoleName":"user",
- "PandaDocTestSenderEmail":"test.sender@gmail.com",
- "PandaDocTestSignerEmail":"test.signer@gmail.com"
+	"PandaDocApiKey": "7e0cb14a3cea0c98c6bbf6abae7ac15be07c1936",
+	"PandaDocNdaTemplateId": "hLVgffLZxZyKLSJpD4nRmd",
+	"PandaDocQuoteTemplateId": "2pCztjfKHwByjxyDdXKKnd",
+	"PandaDocTestClientEmail": "jim.barry+test.client@pandadoc.com",
+	"PandaDocTestRoleName": "Client",
+	"PandaDocTestSenderEmail": "jim.barry+test.sender@pandadoc.com",
+	"PandaDocTestSignerEmail": "jim.barry+test.signer@pandadoc.com"
 }
