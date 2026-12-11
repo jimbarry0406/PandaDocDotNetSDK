@@ -1,0 +1,23 @@
+{
+  "source": "https://developers.pandadoc.com/reference/limits",
+  "fetchedAt": "2026-12-09T18:01:58Z",
+  "windowSeconds": 60,
+  "sandboxRequestsPerMinute": 10,
+  "requestBodyBytes": 2097152,
+  "pdfUploadBytes": 52428800,
+  "defaultRetries": 3,
+  "production": {
+    "CreateDocumentFromPdfPerMinute": 300,
+    "CreateSectionFromPdfPerMinute": 50,
+    "CreateDocumentFromTemplatePerMinute": 500,
+    "CreateSectionFromTemplatePerMinute": 300,
+    "SendDocumentPerMinute": 400,
+    "DocumentDetailsPerMinute": 600,
+    "TemplateDetailsPerMinute": 300,
+    "ListStatusDeletePerMinute": 2000,
+    "DownloadDocumentPerMinute": 100,
+    "DownloadProtectedDocumentPerMinute": 300,
+    "CreateNotarizationRequestPerMinute": 100
+  },
+  "unlistedPerMinute": 50
+}
