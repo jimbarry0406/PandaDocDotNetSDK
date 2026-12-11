@@ -1,38 +1,37 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net7.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <GenerateDocumentationFile>False</GenerateDocumentationFile>
-    <PackageRequireLicenseAcceptance>True</PackageRequireLicenseAcceptance>
+    <GenerateDocumentationFile>True</GenerateDocumentationFile>
+    <IsPackable>True</IsPackable>
+    <PackageId>PandaDocDotNetCoreSDK</PackageId>
+    <PackageRequireLicenseAcceptance>False</PackageRequireLicenseAcceptance>
     <BaseIntermediateOutputPath>obj\</BaseIntermediateOutputPath>
     <BaseOutputPath>bin\</BaseOutputPath>
     <GeneratePackageOnBuild>False</GeneratePackageOnBuild>
     <PackageIcon>openapilogo.png</PackageIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackAsTool>True</PackAsTool>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <IncludeSymbols>True</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
-    <Title>PandaDoc SDK for .NET Core</Title>
+    <Title>PandaDoc SDK for .NET</Title>
     <Authors>jimbarry0406</Authors>
-    <Description>PandaDoc SDK for .NET Core</Description>
-    <RepositoryUrl></RepositoryUrl>
+    <Description>Unofficial PandaDoc API client for .NET 10: typed models for every operation, quota-aware pacing, safe retries, once-only create and send, webhook verification, and multi-workspace OAuth.</Description>
+    <RepositoryUrl>https://github.com/jimbarry0406/PandaDocDotNetSDK</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageProjectUrl>https://github.com/jimbarry0406/PandaDocDotNetSDK/wiki/</PackageProjectUrl>
-    <PackageTags>PandaDoc .NET SDK</PackageTags>
-    <AssemblyVersion>$(Version)</AssemblyVersion>
-    <FileVersion>$(Version)</FileVersion>
+    <PackageTags>PandaDoc;eSignature;documents;sdk;api-client</PackageTags>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
-    <NoWarn>1701;1702; IDE0052; IDE0059; IDE0063; IDE0074; IDE0090; S2589; CS0472; S125; S1066</NoWarn>
+    <NoWarn>1701;1702;1591; IDE0052; IDE0059; IDE0063; IDE0074; IDE0090; S2589; CS0472; S125; S1066</NoWarn>
     <DebugType>portable</DebugType>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
-    <NoWarn>1701;1702; IDE0052; IDE0059; IDE0063; IDE0074; IDE0090; S2589; CS0472; S125; S1066</NoWarn>
+    <NoWarn>1701;1702;1591; IDE0052; IDE0059; IDE0063; IDE0074; IDE0090; S2589; CS0472; S125; S1066</NoWarn>
     <DebugType>portable</DebugType>
   </PropertyGroup>
 
@@ -40,6 +39,7 @@
     <Compile Remove="ConsoleTemplateApiTest\**" />
     <Compile Remove="Properties\**" />
     <Compile Remove="Test\**" />
+    <Compile Remove="generation-preview\**" />
     <EmbeddedResource Remove="ConsoleTemplateApiTest\**" />
     <EmbeddedResource Remove="Properties\**" />
     <EmbeddedResource Remove="Test\**" />
@@ -49,64 +49,27 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Remove="FrameworkApiUtils.cs" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <None Remove="LICENSE.txt" />
-    <None Remove="README.txt" />
-    <None Remove="NOTICE.txt" />
-    <None Remove="openapilogo.png" />
-    <Content Include="README.md" Pack="true" PackagePath="\" />
-    <None Remove="PandaDocDotNetCoreSDK.nuspec" />
-    <None Remove="PandaDocDotNetFrameworkSDK.nuspec" />
     <None Remove="publish.bat" />
-  </ItemGroup>
-
-	
-
-  <ItemGroup>
-    <Content Include="LICENSE.txt">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </Content>
-    <Content Include="README.txt">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </Content>
-    <Content Include="NOTICE.txt">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </Content>
-    <Content Include="openapilogo.png">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </Content>
+    <None Remove="openapi\**" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Flurl" Version="3.0.7" />
-    <PackageReference Include="HtmlAgilityPack" Version="1.11.46" />
-    <PackageReference Include="Microsoft.AspNet.WebApi.Client" Version="5.2.9" />
-    <PackageReference Include="Microsoft.AspNetCore.StaticFiles" Version="2.2.0" />
-    <PackageReference Include="Newtonsoft.Json" Version="13.0.2" />
+    <None Update="README.md" Pack="true" PackagePath="\" />
+    <None Update="LICENSE.txt" Pack="true" PackagePath="\" />
+    <None Update="README.txt" Pack="true" PackagePath="\" />
+    <None Update="NOTICE.txt" Pack="true" PackagePath="\" />
+    <None Update="openapilogo.png" Pack="true" PackagePath="\" />
   </ItemGroup>
 
   <ItemGroup>
-    <Content Update="openapilogo.png">
-      <Pack>True</Pack>
-      <PackagePath>\</PackagePath>
-	  <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-	</Content>
-    <Content Update="README.md">
-      <Pack>True</Pack>
-      <PackagePath>\</PackagePath>
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </Content>
+    <InternalsVisibleTo Include="PandaDocResilienceTests" />
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="API\Contacts\GetDetails\" />
-    <Folder Include="API\Contacts\GetList\" />
-    <Folder Include="API\Documents\GetList\" />
-    <Folder Include="Models\Documents\GetList\" />
-    <Folder Include="Models\Contacts\" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
   </ItemGroup>
 
 </Project>

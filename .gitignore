@@ -365,3 +365,17 @@ FodyWeavers.xsd
 # NugetPublisher
 publish.bat
 
+# Local .NET SDK used to generate and build
+.dotnet/
+.dotnet-install.sh
+.dotnet-home/
+.nuget/
+
+# Generated spec derivative and preview output are rebuilt by generate.sh
+openapi/openapi.normalized.json
+openapi/limits.html
+
+# Sandbox credentials. Never commit.
+client_setup.local.json
+**/client_setup.local.json
+
