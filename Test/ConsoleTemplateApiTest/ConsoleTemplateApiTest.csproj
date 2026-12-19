@@ -18,13 +18,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <None Remove="client_setup.json" />
   </ItemGroup>
 
   <ItemGroup>
-    <Content Include="client_setup.json">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
   </ItemGroup>
 
   <ItemGroup>

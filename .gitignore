@@ -379,3 +379,6 @@ openapi/limits.html
 client_setup.local.json
 **/client_setup.local.json
 
+
+# Local settings that may hold API keys
+**/client_setup.json

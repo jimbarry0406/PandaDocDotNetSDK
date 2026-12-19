@@ -18,15 +18,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <None Remove="client_setup.json" />
     <None Remove="test.docx" />
     <None Remove="test.pdf" />
   </ItemGroup>
 
   <ItemGroup>
-    <Content Include="client_setup.json">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
     <Content Include="test.docx">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
