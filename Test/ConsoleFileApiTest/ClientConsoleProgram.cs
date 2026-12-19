@@ -1,114 +1,69 @@
-﻿using ConsoleTemplateApiTest;
-using Newtonsoft.Json;
+﻿using System.Text.Json;
 using PandaDocDotNetSDK;
 
-
-//
-// Client Console Program Setup
-// ====================================================
-//
-// Included in the package is a generic cilent_setup.json.  The project is setup to automatically copy this setup into your build folder --- *unless* the existing file has a more recent timestamp
-// 
-// {
-//   "PandaDocApiKey":"0000000000000000000000000000000000000000",
-//   "PandaDocNdaTemplateId":"aaaaaaaaaaaaaaaaaaaaaa",
-//   "PandaDocQuoteTemplateId":"aaaaaaaaaaaaaaaaaaaaaa",
-//   "PandaDocTestClientEmail":"test.client@gmail.com",
-//   "PandaDocTestRoleName":"user",
-//   "PandaDocTestSenderEmail":"test.sender@gmail.com",
-//   "PandaDocTestSignerEmail":"test.signer@gmail.com"
-// }
-//
-// you have to change these default values to run your test:
-//      PandaDocApiKey should come from your PandaDoc online App, under Settings | Developers Dashboard | Configuration | API Keys
-//      PandaDocNdaTemplateId should come from your PandaDoc online App, when viewing/editing the Template, the URL will expose the unique ID for you
-//      Update Roles and Email to fit your test-case
-//
-
-// Load Settings
-ClientUtils.LoadClientSetup();
-
-// Verify Settings
-if (ClientUtils.ClientSetup == null)
+var apiKey = LoadApiKey();
+var filePath = Path.Combine(AppContext.BaseDirectory, "test.docx");
+if (!File.Exists(filePath))
 {
-    Console.WriteLine("ERROR: Could Not Load Settings!");
+    throw new FileNotFoundException("Missing test.docx next to the console app.", filePath);
 }
-else // if (ClientUtils.ClientSetup is not null)
+
+using var client = PandaDocClient.ForSandbox(apiKey);
+await using var stream = File.OpenRead(filePath);
+var created = await client.CreateDocumentFromUploadOnceAsync(new CreateDocumentFromUploadInput
 {
-    // Show Settings
-    Console.WriteLine("client_setup.json:" + JsonConvert.SerializeObject(ClientUtils.ClientSetup));
-
-    // client
-    PandaDocHttpClient client = new PandaDocHttpClient(ClientUtils.ClientSetup.PandaDocApiKey!);
-    if (client != null)
+    File = new FileParameter(stream, Path.GetFileName(filePath), PandaDocContentTypes.GetMimeType(filePath)),
+    Data = new DocumentCreateByPdfRequest
     {
-
-        // Create Document from File
-        string strDocumentId = ClientHelpers.CreateDocumentFromFile(client);
-
-        // Validate Document
-        if (string.IsNullOrEmpty(strDocumentId))
+        Name = "SDK file smoke " + DateTime.UtcNow.ToString("yyyyMMddHHmmss"),
+        ParseFormFields = true,
+        Recipients = new System.Collections.ObjectModel.Collection<CreateDocumentActor>
         {
-            ClientUtils.LogError("Document Was Not Created from file");
-        }
-        else
-        {
-
-            // Wait for Document Status == Draft
-            bool bImReady = false;
-            int nMaxDurationInSeconds = 15;
-            for (int checkCount = 0; checkCount < nMaxDurationInSeconds; checkCount++)
+            new CreateDocumentActor
             {
-
-                // Get Current Status
-                bImReady = ClientHelpers.DocumentStatusReady(client, strDocumentId);
-
-                // Check Current Status
-                if (bImReady)
-                {
-                    // break when we are Ready
-                    break;
-                }
-                else // keep going, after short delay, up to max tries
-                {
-                    Thread.Sleep(1000); // blocks current thread for one second, assumes we are on a single-thread, or the background thread pool, long delay here to mitigate against API throttle limits
-                }
-
-            } // iterate through max attempts
-
-            // Not-Ready EdgeCases
-            if (!bImReady)
-            {
-                ClientUtils.LogError("Document was not created in a Timely manner");
+                Email = "sdk-smoke@example.com",
+                Role = "user",
+                SigningOrder = 1
             }
-            else // Document is now Ready...
+        },
+        Tags = new System.Collections.ObjectModel.Collection<string> { "sdk-smoke", "file" }
+    }
+}, token: "file-smoke-" + DateTime.UtcNow.ToString("yyyyMMddHHmmss"));
+Console.WriteLine($"created document: id={created.Id} uuid={created.Uuid} status={created.Status}");
+
+var status = await PollUntilDraft(client, created.Id!);
+Console.WriteLine($"document status: {status.Status}");
+
+static Task<PandaDocDocumentView> PollUntilDraft(PandaDocClient client, string documentId)
+{
+    // Polls at the pace the status quota allows and returns the typed view.
+    return client.WaitForDocumentAsync(documentId, DocumentStatusEnum.DocumentDraft, TimeSpan.FromMinutes(2));
+}
+
+static string LoadApiKey()
+{
+    var fromEnvironment = Environment.GetEnvironmentVariable("PANDADOC_API_KEY");
+    if (!string.IsNullOrWhiteSpace(fromEnvironment))
+    {
+        return fromEnvironment.Trim();
+    }
+
+    var directory = new DirectoryInfo(Directory.GetCurrentDirectory());
+    while (directory != null)
+    {
+        var local = Path.Combine(directory.FullName, "client_setup.local.json");
+        if (File.Exists(local))
+        {
+            using var document = JsonDocument.Parse(File.ReadAllText(local));
+            var key = document.RootElement.GetProperty("PandaDocApiKey").GetString();
+            if (!string.IsNullOrWhiteSpace(key))
             {
+                return key.Trim();
+            }
+        }
 
-                // Get Document Details (Test downloading the Document Details)
-                if (ClientHelpers.GetDocumentDetails(client, strDocumentId))
-                {
-                    ClientUtils.LogError("Document Was Downloaded");
-                }
-                else
-                {
-                    ClientUtils.LogError("Document Was Not Downloaded Successfully");
-                }
+        directory = directory.Parent;
+    }
 
-                // Send Document to Signer
-                if (ClientHelpers.SendDocument(client, strDocumentId))
-                {
-                    ClientUtils.LogError("Document Sent");
-                }
-                else
-                {
-                    ClientUtils.LogError("Document Was Not Sent Successfully");
-                }
-
-            } // Document is now Ready
-
-        } // valid Document
-
-    } // client != null
-
-} // LoadClientSetup
-
+    throw new FileNotFoundException("Set PANDADOC_API_KEY or add gitignored client_setup.local.json");
+}

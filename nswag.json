@@ -1,0 +1,45 @@
+{
+  "runtime": "Net100",
+  "documentGenerator": {
+    "fromDocument": {
+      "url": "openapi/openapi.normalized.json",
+      "output": null
+    }
+  },
+  "codeGenerators": {
+    "openApiToCSharpClient": {
+      "className": "{controller}Client",
+      "namespace": "PandaDocDotNetSDK",
+      "operationGenerationMode": "MultipleClientsFromFirstTagAndOperationId",
+      "generateClientClasses": true,
+      "generateClientInterfaces": false,
+      "injectHttpClient": true,
+      "disposeHttpClient": false,
+      "generateExceptionClasses": true,
+      "exceptionClass": "PandaDocApiException",
+      "wrapDtoExceptions": true,
+      "useBaseUrl": true,
+      "generateBaseUrlProperty": true,
+      "generateSyncMethods": false,
+      "exposeJsonSerializerSettings": true,
+      "clientClassAccessModifier": "internal",
+      "typeAccessModifier": "public",
+      "jsonLibrary": "NewtonsoftJson",
+      "classStyle": "Poco",
+      "generateNullableReferenceTypes": true,
+      "generateDefaultValues": true,
+      "generateDataAnnotations": true,
+      "generateOptionalParameters": true,
+      "generateResponseClasses": true,
+      "responseClass": "PandaDocResponse",
+      "requiredPropertiesMustBeDefined": true,
+      "dateType": "System.DateTimeOffset",
+      "dateTimeType": "System.DateTimeOffset",
+      "arrayType": "System.Collections.Generic.ICollection",
+      "arrayInstanceType": "System.Collections.ObjectModel.Collection",
+      "dictionaryType": "System.Collections.Generic.IDictionary",
+      "dictionaryInstanceType": "System.Collections.Generic.Dictionary",
+      "output": "Generated/PandaDocApi.g.cs"
+    }
+  }
+}

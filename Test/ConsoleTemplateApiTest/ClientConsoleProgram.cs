@@ -1,133 +1,119 @@
-﻿using ConsoleTemplateApiTest;
-using Newtonsoft.Json;
+﻿using System.Text.Json;
 using PandaDocDotNetSDK;
 
-//
-// Client Console Program Setup
-// ====================================================
-//
-// Included in the package is a generic cilent_setup.json.  The project is setup to automatically copy this setup into your build folder --- *unless* the existing file has a more recent timestamp
-// 
-// {
-//   "PandaDocApiKey":"0000000000000000000000000000000000000000",
-//   "PandaDocNdaTemplateId":"aaaaaaaaaaaaaaaaaaaaaa",
-//   "PandaDocQuoteTemplateId":"aaaaaaaaaaaaaaaaaaaaaa",
-//   "PandaDocTestClientEmail":"test.client@gmail.com",
-//   "PandaDocTestRoleName":"user",
-//   "PandaDocTestSenderEmail":"test.sender@gmail.com",
-//   "PandaDocTestSignerEmail":"test.signer@gmail.com"
-// }
-//
-// you have to change these default values to run your test:
-//      PandaDocApiKey should come from your PandaDoc online App, under Settings | Developers Dashboard | Configuration | API Keys
-//      PandaDocNdaTemplateId should come from your PandaDoc online App, when viewing/editing the Template, the URL will expose the unique ID for you
-//      Update Roles and Email to fit your test-case
-//
+var apiKey = LoadApiKey();
+using var client = PandaDocClient.ForSandbox(apiKey);
 
-// Load Settings
-ClientUtils.LoadClientSetup();
-
-// Verify Settings
-if (ClientUtils.ClientSetup == null)
+var templates = await client.ListTemplatesAsync(new ListTemplatesInput { Count = 5, Page = 1 });
+var templateItems = templates.Results?.Take(5).ToList() ?? new List<TemplateCreateResponse>();
+Console.WriteLine($"templates returned: {templateItems.Count}");
+foreach (var template in templateItems)
 {
-    Console.WriteLine("ERROR: Could Not Load Settings!");
+    Console.WriteLine($"  template {template.Id} {template.Name}");
 }
-else // if (ClientUtils.ClientSetup is not null)
+
+var first = templateItems.FirstOrDefault();
+if (first == null || string.IsNullOrEmpty(first.Id))
 {
-    // Show Settings
-    Console.WriteLine("client_setup.json:" + JsonConvert.SerializeObject(ClientUtils.ClientSetup));
+    Console.WriteLine("no templates in this workspace");
+    return;
+}
 
-    // client
-    PandaDocHttpClient client = new PandaDocHttpClient(ClientUtils.ClientSetup.PandaDocApiKey!);
-    if (client != null)
+var details = await client.DetailsTemplateAsync(new DetailsTemplateInput { TemplateId = first.Id });
+var roles = details.Roles?.Select(role => role.Name).Where(name => !string.IsNullOrWhiteSpace(name)).Select(name => name!).ToList()
+    ?? new List<string>();
+Console.WriteLine($"template details: {details.Id} {details.Name} roles={roles.Count}");
+
+var created = await client.CreateDocumentOnceAsync(new CreateDocumentInput
+{
+    Body = new DocumentCreateRequest
     {
-
-        // Get Template List (Test getting a Template list)
-        if (ClientHelpers.GetTemplateList(client))
+        Name = "SDK generation smoke " + DateTime.UtcNow.ToString("yyyyMMddHHmmss"),
+        TemplateUuid = details.Id,
+        Recipients = BuildRecipients(roles),
+        Tags = new System.Collections.ObjectModel.Collection<string> { "sdk-smoke" },
+        Tokens = new System.Collections.ObjectModel.Collection<TokenValue>
         {
-            ClientUtils.LogError("Template List Was Found");
+            new TokenValue { Name = "Smoke.Token", Value = "ok" }
         }
-        else
+    }
+}, token: "template-smoke-" + DateTime.UtcNow.ToString("yyyyMMddHHmmss"));
+Console.WriteLine($"created document: id={created.Id} uuid={created.Uuid} status={created.Status}");
+
+var status = await PollUntilDraft(client, created.Id!);
+Console.WriteLine($"document status: {status.Status}");
+
+var document = await client.DetailsDocumentAsync(new DetailsDocumentInput { DocumentId = created.Id! });
+Console.WriteLine($"document details: {document.Name} status={document.Status} recipients={document.Recipients?.Count.ToString() ?? "null"}");
+
+var documents = await client.ListDocumentsAsync(new ListDocumentsInput { Count = 5, Page = 1 });
+Console.WriteLine($"documents returned: {documents.Results?.Count.ToString() ?? "null"}");
+foreach (var item in documents.Results?.Take(5) ?? Array.Empty<DocumentListItem>())
+{
+    Console.WriteLine($"  document {item.Id} {item.Status} {item.Name}");
+}
+
+static System.Collections.ObjectModel.Collection<CreateDocumentActor> BuildRecipients(IReadOnlyList<string> roleNames)
+{
+    var recipients = new System.Collections.ObjectModel.Collection<CreateDocumentActor>();
+    if (roleNames.Count == 0)
+    {
+        recipients.Add(new CreateDocumentActor { Email = "sdk-smoke@example.com", SigningOrder = 1 });
+        return recipients;
+    }
+
+    var order = 1;
+    foreach (var roleName in roleNames)
+    {
+        recipients.Add(new CreateDocumentActor
         {
-            ClientUtils.LogError("Template Was Not Found");
+            Email = $"sdk-smoke+{order}@example.com",
+            Role = roleName,
+            SigningOrder = order
+        });
+        order++;
+    }
+
+    return recipients;
+}
+
+static Task<PandaDocDocumentView> PollUntilDraft(PandaDocClient client, string documentId)
+{
+    // Polls at the pace the status quota allows and returns the typed view.
+    return client.WaitForDocumentAsync(documentId, DocumentStatusEnum.DocumentDraft, TimeSpan.FromMinutes(2));
+}
+
+static string LoadApiKey()
+{
+    var fromEnvironment = Environment.GetEnvironmentVariable("PANDADOC_API_KEY");
+    if (!string.IsNullOrWhiteSpace(fromEnvironment))
+    {
+        return fromEnvironment.Trim();
+    }
+
+    var directory = new DirectoryInfo(Directory.GetCurrentDirectory());
+    while (directory != null)
+    {
+        var local = Path.Combine(directory.FullName, "client_setup.local.json");
+        if (File.Exists(local))
+        {
+            return ReadKey(local);
         }
 
-        // Get Template Details (Test downloading the Template Details)
-        if (ClientHelpers.GetTemplateDetails(client, ClientUtils.ClientSetup.PandaDocNdaTemplateId!))
-        {
-            ClientUtils.LogError("Template Was Downloaded");
-        }
-        else
-        {
-            ClientUtils.LogError("Template Was Not Downloaded Successfully");
-        }
+        directory = directory.Parent;
+    }
 
-        // Create Document from Template
-        string strDocumentId = ClientHelpers.CreateDocumentFromNdaTemplate(client);
+    throw new FileNotFoundException("Set PANDADOC_API_KEY or add gitignored client_setup.local.json");
+}
 
-        // Validate Document
-        if (string.IsNullOrEmpty(strDocumentId))
-        {
-            ClientUtils.LogError("Document Was Not Created from Template");
-        }
-        else
-        {
+static string ReadKey(string path)
+{
+    using var document = JsonDocument.Parse(File.ReadAllText(path));
+    var key = document.RootElement.GetProperty("PandaDocApiKey").GetString();
+    if (string.IsNullOrWhiteSpace(key))
+    {
+        throw new InvalidOperationException("PandaDocApiKey is empty in " + path);
+    }
 
-            // Wait for Document Status == Draft
-            bool bImReady = false;
-            int nMaxDurationInSeconds = 15;
-            for (int checkCount = 0; checkCount < nMaxDurationInSeconds; checkCount++)
-            {
-
-                // Get Current Status
-                bImReady = ClientHelpers.DocumentStatusReady(client, strDocumentId);
-
-                // Check Current Status
-                if (bImReady)
-                {
-                    // break when we are Ready
-                    break;
-                }
-                else // keep going, after short delay, up to max tries
-                {
-                    Thread.Sleep(1000); // blocks current thread for one second, assumes we are on a single-thread, or the background thread pool, long delay here to mitigate against API throttle limits
-                }
-
-            } // iterate through max attempts
-
-            // Not-Ready EdgeCases
-            if (!bImReady)
-            {
-                ClientUtils.LogError("Document was not created in a Timely manner");
-            }
-            else // Document is now Ready...
-            {
-
-                // Get Document Details (Test downloading the Document Details)
-                if (ClientHelpers.GetDocumentDetails(client, strDocumentId))
-                {
-                    ClientUtils.LogError("Document Was Downloaded");
-                }
-                else
-                {
-                    ClientUtils.LogError("Document Was Not Downloaded Successfully");
-                }
-
-                // Send Document to all Parties
-                if (ClientHelpers.SendDocument(client, strDocumentId))
-                {
-                    ClientUtils.LogError("Document Sent");
-                }
-                else
-                {
-                    ClientUtils.LogError("Document Was Not Sent Successfully");
-                }
-
-            } // Document is now Ready
-
-        } // valid Document
-
-    } // client != null
-
-} // LoadClientSetup
-
+    return key.Trim();
+}
