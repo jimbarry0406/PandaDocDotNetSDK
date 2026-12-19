@@ -166,7 +166,33 @@ Connect each workspace with OAuth or a provisioned key, then call `workspaces.Fo
 
 This script normalizes the pinned OpenAPI document and runs NSwag. It then gives every type and member a .NET PascalCase name (wire names stay in `[JsonProperty]` / `[EnumMember]`), emits one input class, output type, and documented method per operation, and refreshes the published rate limits.
 
-For the console samples, put a sandbox key in a gitignored `client_setup.local.json` (`PandaDocApiKey`).
+## Running the samples
+
+`Test/ConsoleTemplateApiTest` and `Test/ConsoleFileApiTest` are small programs that call the PandaDoc sandbox. Each one creates a draft document; neither sends one.
+
+1. **Get a sandbox API key** from the Developer Dashboard in your PandaDoc account settings.
+2. **Save the key.** From the repository folder, copy the template:
+
+   ```bash
+   cp client_setup.local.example.json client_setup.local.json
+   ```
+
+   Open `client_setup.local.json` and replace `paste-your-sandbox-api-key-here` with your key. Git ignores this file, so your key is never committed.
+
+   Instead of the file, you can set the `PANDADOC_API_KEY` environment variable. It takes priority over the file.
+3. **Run a sample** from the repository folder:
+
+   ```bash
+   dotnet run --project Test/ConsoleTemplateApiTest
+   ```
+
+If the key is missing or still the placeholder, the sample prints what to fix and exits.
+
+The automated tests in `Test/PandaDocResilienceTests` need no key; they never call PandaDoc:
+
+```bash
+dotnet run --project Test/PandaDocResilienceTests
+```
 
 ## Credits
 
